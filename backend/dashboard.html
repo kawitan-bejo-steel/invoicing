@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Invoicing | Kawitan Bejo Steel</title>
+<style>
+:root{font-family:system-ui,sans-serif;color:#252b30;background:#f3f4f6;line-height:1.5}
+*{box-sizing:border-box}
+body{margin:0}
+header{background:#20262c;color:white;border-bottom:4px solid #efae38}
+.wrap{max-width:1040px;margin:auto;padding:0 20px}
+header .wrap{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;padding-block:16px}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav a{color:#e0e4e9;padding:7px 11px;text-decoration:none;border-radius:6px}
+nav a[aria-current]{background:#414b55;color:white}
+main{padding-block:24px}
+h1{margin:0 0 18px;font-size:1.9rem}
+h2{font-size:1.15rem;margin:0 0 12px}
+.card{background:white;border:1px solid #dfe3e8;border-radius:10px;padding:20px;margin-bottom:16px}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+label{display:grid;gap:4px;font-size:.9rem;font-weight:600}
+input,select,textarea,button{font:inherit;border-radius:6px}
+input,select,textarea{border:1px solid #aab3bd;background:white;padding:8px;min-width:0;width:100%}
+button,.button{display:inline-block;border:1px solid #b8c1ca;background:#fff;color:#252b30;padding:7px 12px;border-radius:6px;cursor:pointer;text-decoration:none}
+.primary{background:#efae38;border-color:#efae38;font-weight:700}
+button:disabled{opacity:.5;cursor:default}
+.actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px}
+.table-wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;text-align:left}
+td,th{padding:8px;border-bottom:1px solid #e3e6ea}
+.items{min-width:620px}
+.items td:first-child{width:40%}
+.items input{min-width:78px}
+.items td:last-child,.nowrap{white-space:nowrap}
+.summary{margin-left:auto;width:min(100%,330px)}
+.summary div{display:flex;justify-content:space-between;gap:16px;padding:4px}
+.summary div:last-child{font-size:1.15rem;border-top:1px solid #dfe3e8}
+iframe{width:100%;height:65vh;border:1px solid #dfe3e8;margin-top:12px}
+#status{color:#235227;margin-bottom:12px}
+#status.error{color:#a2261d}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div class="wrap"><strong>Kawitan Bejo Steel</strong><nav aria-label="Menu utama">
+<a href="#create">Create Invoice</a><a href="#history">History</a><a href="#crm">CRM</a>
+</nav></div></header>
+<main class="wrap">
+<p id="status" role="status" hidden></p>
+<section id="create">
+<h1>Create Invoice</h1>
+<form id="invoice-form">
+<div class="card fields">
+<label>Tanggal invoice<input name="date" type="date" required></label>
+<label>No. PO<input name="po" maxlength="45"></label>
+<label>No. surat jalan<input name="delivery" maxlength="45"></label>
+<label>Pembeli<select id="buyer-mode"><option value="manual">Isi manual</option><option value="crm">Pilih dari CRM</option></select></label>
+<label id="customer-choice" hidden>Pelanggan<select id="invoice-customer"></select></label>
+<label class="manual">Nama pembeli<input name="buyer" maxlength="120" required></label>
+<label class="manual">Alamat, maksimal 3 baris<textarea name="address" rows="3"></textarea></label>
+</div>
+<div class="card">
+<h2>Barang</h2>
+<div class="table-wrap"><table class="items"><thead><tr><th>Nama barang</th><th>Jumlah</th><th>Satuan</th><th>Harga satuan</th><th></th></tr></thead><tbody id="items"></tbody></table></div>
+<div class="actions"><button type="button" id="add-item">Tambah barang</button></div>
+</div>
+<div class="card fields">
+<label>PPN (%)<input name="tax" type="number" min="0" max="100" step=".01" value="0" required></label>
+<div class="summary" aria-label="Ringkasan perkiraan">
+<div><span>Subtotal</span><output id="subtotal"></output></div>
+<div><span>PPN</span><output id="tax"></output></div>
+<div><strong>Total</strong><output id="total"></output></div>
+</div>
+</div>
+<button class="primary" type="submit">Buat Invoice</button>
+</form>
+<div class="card" id="preview" hidden><h2>PDF invoice</h2><div class="actions"><a id="download" class="button" download>Unduh PDF</a><button id="new-invoice" type="button">Invoice baru</button></div><iframe id="pdf-frame" title="Pratinjau PDF invoice"></iframe></div>
+</section>
+<section id="history" hidden>
+<h1>History</h1>
+<form class="card" id="history-filter">
+<div class="fields"><label>Nomor atau pembeli<input name="q" type="search"></label><label>Dari tanggal<input name="start" type="date"></label><label>Sampai tanggal<input name="end" type="date"></label></div>
+<div class="actions"><button type="submit">Cari invoice</button></div>
+</form>
+<div class="card"><div class="table-wrap"><table><thead><tr><th>Nomor</th><th>Tanggal</th><th>Pembeli</th><th>Total</th><th>PDF</th></tr></thead><tbody id="history-rows"></tbody></table></div>
+<div class="actions"><button id="previous" disabled>Sebelumnya</button><button id="next" disabled>Berikutnya</button></div>
+</div>
+</section>
+<section id="crm" hidden>
+<h1>CRM</h1>
+<form class="card" id="customer-form">
+<h2 id="customer-heading">Tambah pelanggan</h2>
+<div class="fields"><label>Nama pelanggan<input name="customerName" required maxlength="120"></label><label>Alamat, maksimal 3 baris<textarea name="address" rows="3"></textarea></label></div>
+<div class="actions"><button type="submit" class="primary">Simpan pelanggan</button><button type="button" id="cancel-edit" hidden>Batal</button></div>
+</form>
+<div class="card"><div class="table-wrap"><table><thead><tr><th>Pelanggan</th><th>Alamat</th><th>Tindakan</th></tr></thead><tbody id="customers"></tbody></table></div></div>
+</section>
+</main>
+<script>
+'use strict';
+const find = selector => document.querySelector(selector);
+const money = amount => 'Rp ' + new Intl.NumberFormat('id-ID').format(amount);
+const status = find('#status');
+const invoiceForm = find('#invoice-form');
+const crmForm = find('#customer-form');
+const historyForm = find('#history-filter');
+const items = find('#items');
+const customerSelect = find('#invoice-customer');
+let historyOffset = 0;
+let editingId = null;
+let pending = null;
+let previewUrl = null;
+
+function message(text, error = false) {
+  status.textContent = text;
+  status.hidden = !text;
+  status.classList.toggle('error', error);
+}
+
+async function request(url, options = {}) {
+  const response = await fetch(url, options);
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    const detail = Array.isArray(data.detail)
+      ? data.detail.map(item => item.loc.slice(1).join('.') + ' ' + item.msg).join('. ')
+      : data.detail;
+    throw new Error(detail || 'Permintaan gagal (' + response.status + ').');
+  }
+  return response;
+}
+
+function send(url, method, data, headers = {}) {
+  return request(url, {method, headers: {'Content-Type': 'application/json', ...headers}, body: JSON.stringify(data)});
+}
+
+function button(label, handler) {
+  const element = document.createElement('button');
+  element.type = 'button';
+  element.textContent = label;
+  element.addEventListener('click', handler);
+  return element;
+}
+
+function cells(container, values) {
+  const row = container.insertRow();
+  for (const value of values) row.insertCell().textContent = value;
+  return row;
+}
+
+function emptyRow(container, count, text) {
+  const cell = container.insertRow().insertCell();
+  cell.colSpan = count;
+  cell.textContent = text;
+}
+
+function addressLines(input) {
+  const lines = input.value.split(/\r?\n/).map(value => value.trim()).filter(Boolean);
+  if (lines.length > 3 || lines.some(line => line.length > 120)) {
+    throw new Error('Alamat maksimal 3 baris dengan 120 karakter per baris.');
+  }
+  return lines;
+}
+
+function updateTotals() {
+  let subtotal = 0n;
+  for (const row of items.rows) {
+    const quantity = row.querySelector('.qty');
+    const price = row.querySelector('.price');
+    if (!quantity.validity.valid || !price.validity.valid) continue;
+    subtotal += (BigInt(Math.round(Number(quantity.value) * 1000)) * BigInt(Number(price.value)) + 500n) / 1000n;
+  }
+  const rate = invoiceForm.elements.tax;
+  const basisPoints = BigInt(rate.validity.valid ? Math.round(Number(rate.value) * 100) : 0);
+  const tax = (subtotal * basisPoints + 5000n) / 10000n;
+  find('#subtotal').value = money(subtotal);
+  find('#tax').value = money(tax);
+  find('#total').value = money(subtotal + tax);
+}
+
+function updateItemActions() {
+  find('#add-item').disabled = items.rows.length >= 4;
+  for (const row of items.rows) row.querySelector('button').disabled = items.rows.length === 1;
+  updateTotals();
+}
+
+function addItem() {
+  const row = items.insertRow();
+  row.innerHTML = '<td><input class="name" aria-label="Nama barang" maxlength="120" required></td>'
+    + '<td><input class="qty" aria-label="Jumlah" type="number" min=".001" max="999999" step=".001" value="1" required></td>'
+    + '<td><input class="unit" aria-label="Satuan" maxlength="8" value="pcs" required></td>'
+    + '<td><input class="price" aria-label="Harga satuan" type="number" min="0" max="999999999" step="1" required></td>';
+  row.insertCell().append(button('Hapus', () => { row.remove(); updateItemActions(); }));
+  updateItemActions();
+}
+
+async function loadCustomerChoices() {
+  const id = customerSelect.value;
+  const customers = await (await request('/api/customers')).json();
+  customerSelect.replaceChildren(new Option('Pilih pelanggan', ''));
+  for (const customer of customers) customerSelect.add(new Option(customer.name, customer.id));
+  if (customers.some(customer => String(customer.id) === id)) customerSelect.value = id;
+}
+
+function buyerMode() {
+  const manual = find('#buyer-mode').value === 'manual';
+  for (const field of invoiceForm.querySelectorAll('.manual')) field.hidden = !manual;
+  invoiceForm.elements.buyer.required = manual;
+  customerSelect.required = !manual;
+  find('#customer-choice').hidden = manual;
+}
+
+async function submitInvoice(event) {
+  event.preventDefault();
+  const submit = invoiceForm.querySelector('[type=submit]');
+  submit.disabled = true;
+  message('Membuat PDF invoice...');
+  try {
+    const fields = invoiceForm.elements;
+    const data = {
+      date: fields.date.value,
+      tax_rate: fields.tax.value,
+      po_number: fields.po.value.trim() || null,
+      delivery_number: fields.delivery.value.trim() || null,
+      items: Array.from(items.rows, row => ({
+        name: row.querySelector('.name').value,
+        quantity: row.querySelector('.qty').value,
+        unit: row.querySelector('.unit').value,
+        unit_price: Number(row.querySelector('.price').value),
+      })),
+    };
+    if (find('#buyer-mode').value === 'crm') data.customer_id = Number(customerSelect.value);
+    else data.buyer = {name: fields.buyer.value, address: addressLines(fields.address)};
+    const signature = JSON.stringify(data);
+    if (pending?.signature !== signature) {
+      const random = crypto.getRandomValues(new Uint8Array(16));
+      pending = {signature, key: Array.from(random, byte => byte.toString(16).padStart(2, '0')).join('')};
+    }
+    const response = await send('/api/invoices/pdf', 'POST', data, {'Idempotency-Key': pending.key});
+    const pdf = await response.blob();
+    const filename = response.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1];
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrl = URL.createObjectURL(pdf);
+    find('#download').href = previewUrl;
+    find('#download').download = filename || 'invoice.pdf';
+    find('#pdf-frame').src = previewUrl;
+    find('#preview').hidden = false;
+    message('Invoice sudah dibuat dan tersimpan di History.');
+  } catch (error) {
+    message(error.message, true);
+  } finally {
+    submit.disabled = false;
+  }
+}
+
+async function loadHistory(offset = 0) {
+  const filters = new URLSearchParams();
+  for (const [key, value] of new FormData(historyForm)) if (value) filters.set(key, value);
+  filters.set('limit', 26);
+  filters.set('offset', offset);
+  const entries = await (await request('/api/invoices?' + filters)).json();
+  historyOffset = offset;
+  const rows = find('#history-rows');
+  rows.replaceChildren();
+  for (const invoice of entries.slice(0, 25)) {
+    const row = cells(rows, [invoice.number, invoice.date, invoice.buyer_name, money(invoice.total)]);
+    const link = document.createElement('a');
+    link.textContent = 'Buka PDF';
+    link.href = '/api/invoices/' + invoice.id + '/pdf';
+    link.target = '_blank';
+    link.rel = 'noopener';
+    row.insertCell().append(link);
+  }
+  if (!entries.length) emptyRow(rows, 5, 'Belum ada invoice untuk filter ini.');
+  find('#previous').disabled = !offset;
+  find('#next').disabled = entries.length <= 25;
+}
+
+function editCustomer(customer) {
+  editingId = customer?.id ?? null;
+  crmForm.elements.customerName.value = customer?.name ?? '';
+  crmForm.elements.address.value = customer?.address.join('\n') ?? '';
+  find('#customer-heading').textContent = customer ? 'Ubah pelanggan' : 'Tambah pelanggan';
+  find('#cancel-edit').hidden = !customer;
+  if (customer) crmForm.elements.customerName.focus();
+}
+
+async function loadCRM() {
+  const entries = await (await request('/api/customers?include_archived=true')).json();
+  const rows = find('#customers');
+  rows.replaceChildren();
+  for (const customer of entries) {
+    const actions = cells(rows, [customer.name, customer.address.join(', ')]).insertCell();
+    if (customer.archived) actions.textContent = 'Diarsipkan';
+    else {
+      const group = document.createElement('div');
+      group.className = 'actions';
+      group.append(button('Ubah', () => editCustomer(customer)), button('Arsipkan', async () => {
+        if (!window.confirm('Arsipkan pelanggan ' + customer.name + '?')) return;
+        await guarded(async () => {
+          await request('/api/customers/' + customer.id, {method: 'DELETE'});
+          if (editingId === customer.id) editCustomer();
+          await loadCRM();
+          message('Pelanggan diarsipkan.');
+        });
+      }));
+      actions.append(group);
+    }
+  }
+  if (!entries.length) emptyRow(rows, 3, 'Belum ada pelanggan.');
+}
+
+async function guarded(action) {
+  message('');
+  try { await action(); } catch (error) { message(error.message, true); }
+}
+
+function route() {
+  const name = location.hash.slice(1);
+  const current = ['history', 'crm'].includes(name) ? name : 'create';
+  for (const section of document.querySelectorAll('main > section')) section.hidden = section.id !== current;
+  for (const link of document.querySelectorAll('nav a')) {
+    if (link.hash === '#' + current) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+  guarded(current === 'crm' ? loadCRM : current === 'history' ? loadHistory : loadCustomerChoices);
+}
+
+find('#add-item').addEventListener('click', addItem);
+find('#new-invoice').addEventListener('click', () => {
+  pending = null;
+  find('#pdf-frame').removeAttribute('src');
+  URL.revokeObjectURL(previewUrl);
+  previewUrl = null;
+  find('#preview').hidden = true;
+  invoiceForm.reset();
+  invoiceForm.elements.date.value = new Intl.DateTimeFormat('sv-SE', {timeZone: 'Asia/Jakarta'}).format();
+  items.replaceChildren();
+  addItem();
+  buyerMode();
+  message('');
+  invoiceForm.elements.date.focus();
+});
+invoiceForm.addEventListener('input', updateTotals);
+invoiceForm.addEventListener('submit', submitInvoice);
+find('#buyer-mode').addEventListener('change', buyerMode);
+historyForm.addEventListener('submit', event => { event.preventDefault(); guarded(loadHistory); });
+find('#previous').addEventListener('click', () => guarded(() => loadHistory(historyOffset - 25)));
+find('#next').addEventListener('click', () => guarded(() => loadHistory(historyOffset + 25)));
+find('#cancel-edit').addEventListener('click', () => editCustomer());
+crmForm.addEventListener('submit', event => {
+  event.preventDefault();
+  const submit = crmForm.querySelector('[type=submit]');
+  submit.disabled = true;
+  guarded(async () => {
+    try {
+      const data = {name: crmForm.elements.customerName.value, address: addressLines(crmForm.elements.address)};
+      await send(editingId ? '/api/customers/' + editingId : '/api/customers', editingId ? 'PUT' : 'POST', data);
+      editCustomer();
+      await loadCRM();
+      message('Pelanggan tersimpan.');
+    } finally { submit.disabled = false; }
+  });
+});
+invoiceForm.elements.date.value = new Intl.DateTimeFormat('sv-SE', {timeZone: 'Asia/Jakarta'}).format();
+addItem();
+buyerMode();
+window.addEventListener('hashchange', route);
+route();
+</script>
+</body>
+</html>

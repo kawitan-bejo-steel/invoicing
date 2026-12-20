@@ -1,0 +1,14 @@
+services:
+  invoice:
+    build: .
+    environment:
+      INVOICE_USERNAME: ${INVOICE_USERNAME:-admin}
+      INVOICE_PASSWORD: ${INVOICE_PASSWORD:?Atur INVOICE_PASSWORD di file .env}
+      INVOICE_LAST_NUMBER: ${INVOICE_LAST_NUMBER:-2319}
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - invoices:/data
+    restart: unless-stopped
+volumes:
+  invoices:

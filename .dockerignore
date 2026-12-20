@@ -1,0 +1,9 @@
+*
+!backend/
+!backend/*.py
+!backend/dashboard.html
+!requirements.txt
+!templates/
+!templates/template_invoice.tex
+!assets/
+!assets/logo.png

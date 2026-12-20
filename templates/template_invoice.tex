@@ -1,0 +1,154 @@
+\documentclass[a5paper,landscape,10pt]{article}
+
+\usepackage[a5paper,landscape,top=7mm,bottom=7mm,left=10mm,right=10mm]{geometry}
+\usepackage{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{graphicx}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{calc}
+
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+
+% ==============================================================================
+% VARIABEL DOKUMEN (UBAH BAGIAN INI SAAT MEMBUAT INVOICE BARU)
+% Catatan path logo:
+%   - Dari folder Invoicing/              : ../assets/logo.png
+%   - Dari subfolder cabang (Invoicing/*) : ../../assets/logo.png
+% ==============================================================================
+\newcommand{\logoPath}{../assets/logo.png}
+\newcommand{\tglDoc}{DD Bulan YYYY}
+\newcommand{\noPO}{-}
+\newcommand{\noSJ}{SJ.KBS.MM.YY.XXXX}
+\newcommand{\noInv}{KBS MM.YY.XXXX}
+
+\newcommand{\kepada}{NAMA PERUSAHAAN / PEMBELI}
+\newcommand{\alamatBarisSatu}{ALAMAT BARIS 1}
+\newcommand{\alamatBarisDua}{ALAMAT BARIS 2}
+\newcommand{\alamatBarisTiga}{PROVINSI / KOTA}
+
+% Ringkasan Nominal
+\newcommand{\subtotalRp}{0}
+\newcommand{\dppRp}{0}
+\newcommand{\labelPpn}{PPN \%}        % Contoh: PPN \% atau PPN 11\%
+\newcommand{\ppnRp}{-}                % Isi "-" jika PPN 0%
+\newcommand{\totalRp}{0}
+\newcommand{\terbilangText}{NOL RUPIAH}
+
+\begin{document}
+
+%─── HEADER ────────────────────────────────────────────────────────────────
+\noindent
+\begin{minipage}[t]{0.50\linewidth}
+  \begin{minipage}[c]{0.20\linewidth}
+    \includegraphics[width=\linewidth,keepaspectratio]{\logoPath}
+  \end{minipage}%
+  \hfill
+  \begin{minipage}[c]{0.77\linewidth}
+    {\large\bfseries KAWITAN BEJO STEEL}\\[1pt]
+    {\scriptsize\textit{Solusi belanja besi hemat}}\\[2pt]
+    {\tiny
+      Dalangan Rt.16/Rw.07, Triharjo, Wates,\\
+      Kulon Progo, D.I. Yogyakarta (55651)\\
+      Telp/WA: 087738585311 \enspace$\cdot$\enspace Email: kawitanbejo@gmail.com
+    }
+  \end{minipage}
+
+  \vspace{3mm}
+  {\footnotesize
+    \begin{tabular}{@{}ll@{}}
+      \textbf{NO. PO}          & : \noPO \\
+      \textbf{NO. Surat Jalan} & : \noSJ
+    \end{tabular}
+  }
+\end{minipage}%
+\hfill%
+\begin{minipage}[t]{0.47\linewidth}
+  {\footnotesize
+    \renewcommand{\arraystretch}{1.15}
+    \begin{tabularx}{\linewidth}{@{}l@{\hspace{5pt}}l@{\hspace{4pt}}>{\raggedright\arraybackslash}X@{}}
+      \textbf{Tanggal} & : & \tglDoc \\[1pt]
+      \textbf{Kepada}  & : & \textbf{\kepada} \\[1pt]
+      \textbf{Alamat}  & : & \alamatBarisSatu \\
+                       &   & \alamatBarisDua \\
+                       &   & \alamatBarisTiga
+    \end{tabularx}
+  }
+\end{minipage}
+
+\vspace{1.5mm}
+\begin{center}
+  {\large\bfseries INVOICE}\\[1pt]
+  {\small\textbf{NO. \noInv}}
+\end{center}
+\vspace{1mm}
+
+%─── TABEL INVOICE ─────────────────────────────────────────────────────────
+\renewcommand{\arraystretch}{1.25}
+\setlength{\arrayrulewidth}{0.5pt}
+
+\noindent
+\begin{tabularx}{\linewidth}{|>{\centering\arraybackslash}p{8mm}|X|>{\centering\arraybackslash}p{22mm}|>{\raggedleft\arraybackslash}p{36mm}|>{\raggedleft\arraybackslash}p{34mm}|}
+  \hline
+  \textbf{NO} & \centering\textbf{JENIS BARANG} & \textbf{JUMLAH} & \centering\textbf{HARGA} & \centering\textbf{JUMLAH} \tabularnewline
+  \hline
+  1 & Nama Barang & 0 kg & Rp \hfill 0 & Rp \hfill 0 \tabularnewline
+  \hline
+  2 & & & Rp \hfill - & Rp \hfill - \tabularnewline
+  \hline
+  3 & & & & \tabularnewline
+  \hline
+  4 & & & & \tabularnewline
+  \hline
+\end{tabularx}
+
+\vspace{-0.5pt}
+
+%─── RINGKASAN & KETERANGAN PEMBAYARAN ─────────────────────────────────────
+\noindent
+\begin{minipage}[t]{\dimexpr\linewidth - 70mm - 4\tabcolsep - 3\arrayrulewidth - 4mm\relax}
+  \raggedright
+  \vspace{1.5mm}
+  {\scriptsize\bfseries TERBILANG: \terbilangText\par}
+  \vspace{5pt}
+  {\tiny
+    \textbf{NB:}\\
+    Pembayaran ke Bank BCA No. Rek: \textbf{8025029794} a/n \textbf{Suryana}\\[2pt]
+    - Pembayaran dianggap lunas bilamana Cek atau Giro Bilyet telah dapat diuangkan\par
+  }
+\end{minipage}%
+\hfill%
+\begin{minipage}[t]{\dimexpr 70mm + 4\tabcolsep + 3\arrayrulewidth\relax}
+  \raggedleft
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{|p{36mm}|>{\raggedleft\arraybackslash}p{34mm}|}
+    \hline
+    JUMLAH & Rp \hfill \subtotalRp \tabularnewline
+    \hline
+    DASAR PENGENAAN PAJAK & Rp \hfill \dppRp \tabularnewline
+    \hline
+    \labelPpn & Rp \hfill \ppnRp \tabularnewline
+    \hline
+    \textbf{Total} & \textbf{Rp} \hfill \textbf{\totalRp} \tabularnewline
+    \hline
+  \end{tabular}
+\end{minipage}
+
+\vspace{2mm}
+
+%─── TANDA TANGAN (KOSONG UNTUK TTD MANUAL) ────────────────────────────────
+\noindent
+\begin{minipage}[t]{0.6\linewidth}
+  \phantom{space}
+\end{minipage}%
+\hfill%
+\begin{minipage}[t]{0.35\linewidth}
+  \centering
+  {\footnotesize Dibuat Oleh,}\\[15mm]
+  {\footnotesize\bfseries ( Kawitan Bejo Steel )}\\[1pt]
+  {\scriptsize Suryana}
+\end{minipage}
+
+\end{document}
